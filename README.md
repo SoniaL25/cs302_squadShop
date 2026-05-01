@@ -1,4 +1,4 @@
-# SquadShop (CS302 Group-Buy Platform)
+# SquadShop (CS302 Group-Buy Platform) 🛍️💰
 
 SquadShop is a microservices-based group-buy platform built to make niche product purchasing safer, fairer, and more transparent.
 
@@ -18,7 +18,6 @@ SquadShop addresses these problems by providing a secure, transparent, and autom
 - Tracks orders and payments while keeping participants updated in near real time.
 
 ## Core Group-Buy Logic
-
 ### 1. Stock reservation during create/join
 - When a user creates or joins a group, the system temporarily reserves stock.
 - The system prevents users from paying a deposit for items that are no longer available.
@@ -154,7 +153,37 @@ npm run dev
 ```
 
 ## Notes
-
 - Environment variables are required for several services (OAuth/Auth, DB URLs, RabbitMQ, Escrow integration, email SMTP, secrets).
 - Keep all `.env` files out of source control.
 - Service-level READMEs inside `services/` provide deeper setup/testing details.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center">
+      <img src="ui-ss/login.png" alt="Login screen" width="360" />
+      <br />Login
+    </td>
+    <td align="center">
+      <img src="ui-ss/catalog.png" alt="Catalog screen" width="360" />
+      <br />Catalog
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="ui-ss/item.png" alt="Item details screen" width="360" />
+      <br />Item details
+    </td>
+    <td align="center">
+      <img src="ui-ss/delivery-form.png" alt="Delivery form screen" width="360" />
+      <br />Delivery form
+    </td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2">
+      <img src="ui-ss/profile.png" alt="Profile screen" width="360" />
+      <br />Profile
+    </td>
+  </tr>
+</table>
