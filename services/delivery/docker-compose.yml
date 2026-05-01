@@ -1,0 +1,44 @@
+version: "3.9"
+
+services:
+  delivery-postgres:
+    image: postgres:15
+    container_name: delivery-postgres
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: deliverydb
+    ports:
+      - "45432:5432"
+    volumes:
+      - pg_delivery_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  delivery-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: delivery-service
+    restart: always
+    ports:
+      - "8085:8085"
+      - "50052:50052"
+    environment:
+      - PORT=8085
+      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@delivery-postgres:5432/deliverydb
+      - PAYMENT_GRPC_ADDR=payment-service:9091
+      - AMQP_URL=amqp://guest:guest@rabbitmq:5672/
+      - EVENT_EXCHANGE=events
+      - CONFIRM_WINDOW=604800
+      - TIMER_SWEEP=30
+    depends_on:
+      delivery-postgres:
+        condition: service_healthy
+
+volumes:
+  pg_delivery_data:

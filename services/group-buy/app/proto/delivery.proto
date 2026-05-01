@@ -1,0 +1,42 @@
+syntax = "proto3";
+
+package delivery;
+
+// Delivery Service handles shipping workflow once a group buy is finalised.
+service DeliveryService {
+  // Triggered by GroupBuy Service once a group reaches 'FINALIZED' state.
+  rpc CreateDeliveryOrder(DeliveryOrderRequest) returns (DeliveryOrderResponse);
+}
+
+/* -------------------- REQUEST -------------------- */
+message DeliveryOrderRequest {
+  int64 groupbuy_id = 1;               // Unique ID of the group buy
+  int32 current_participants = 2;      // Number of confirmed participants
+  string product_id = 3;               // Product unique identifier
+  string product_name = 4;             // Product name/title
+  repeated ParticipantInfo participants = 5; // List of all participants
+}
+
+/* -------------------- PARTICIPANT -------------------- */
+message ParticipantInfo {
+  int32 user_id = 1;                   // ID of the participant
+  string user_email = 2;               // Email of the participant
+  Address address = 3;                 // Nested address for delivery
+  int32 quantity_held = 4;             // Quantity held by participant
+}
+
+/* -------------------- ADDRESS -------------------- */
+message Address {
+  string line1 = 1;
+  string city = 2;
+  string state = 3;
+  string country = 4;
+  string post_code = 5;
+}
+
+/* -------------------- RESPONSE -------------------- */
+message DeliveryOrderResponse {
+  bool success = 1;                    // Indicates whether delivery order creation succeeded
+  string message = 2;                  // Optional debug or status message
+  string tracking_id = 3;              // Optional tracking ID assigned by Delivery Service
+}

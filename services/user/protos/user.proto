@@ -1,0 +1,72 @@
+syntax = "proto3";
+
+package userservice;
+
+// UserService defines RPCs to interact with user data.
+service UserService {
+  rpc GetUserById (GetUserByIdRequest) returns (UserResponse);
+  rpc GetUserByGoogleId (GetUserByGoogleIdRequest) returns (UserResponse);
+  rpc CreateUser (CreateUserRequest) returns (UserResponse);
+  rpc ListUsers (ListUsersRequest) returns (ListUsersResponse);
+  rpc GetUserByEmail (GetUserByEmailRequest) returns (UserResponse);
+  // New RPCs for Address
+  rpc GetUserAddress (UserIdRequest) returns (UserAddressResponse);
+  rpc AddUserAddress (AddUserAddressRequest) returns (UserAddressResponse);
+}
+
+// Define new Address-related messages
+message UserAddressResponse {
+  int32 user_id = 1;
+  string street = 2;
+  string city = 3;
+  string state = 4;
+  string postal_code = 5;
+  string country = 6;
+}
+
+message AddUserAddressRequest {
+  int32 user_id = 1;
+  string street = 2;
+  string city = 3;
+  string state = 4;
+  string postal_code = 5;
+  string country = 6;
+}
+
+message UserIdRequest {
+  int32 user_id = 1;
+}
+
+// Existing messages
+message UserResponse {
+  int32 id = 1;
+  string email = 2;
+  string name = 3;
+  string picture = 4;
+  string google_id = 5;
+}
+
+message GetUserByIdRequest {
+  int32 id = 1;
+}
+
+message GetUserByEmailRequest {
+  string email = 1;
+}
+
+message GetUserByGoogleIdRequest {
+  string google_id = 1;
+}
+
+message CreateUserRequest {
+  string email = 1;
+  string name = 2;
+  string picture = 3;
+  string google_id = 4;
+}
+
+message ListUsersRequest {}
+
+message ListUsersResponse {
+  repeated UserResponse users = 1;
+}

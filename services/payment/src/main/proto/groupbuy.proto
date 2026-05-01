@@ -1,0 +1,26 @@
+syntax = "proto3";
+
+option java_outer_classname = "GroupBuyProto";
+option java_package = "groupbuy";
+
+package groupbuy;
+
+// Service exposed by GroupBuy for PaymentService to call
+service GroupBuyService {
+  // Called when PaymentService completes a transaction
+  rpc PaymentCallback (PaymentCallbackRequest) returns (PaymentCallbackResponse);
+}
+
+/* -------------------- REQUEST -------------------- */
+message PaymentCallbackRequest {
+  string buyer_email = 1;     // Email of the user who made payment
+  int64 group_buy_id = 2;     // Could be temp_id (pending) or real group_id
+  string payment_status = 3;  // e.g. "SUCCESS", "FAILED", "CANCELLED"
+}
+
+/* -------------------- RESPONSE -------------------- */
+message PaymentCallbackResponse {
+  bool success = 1;           // Whether callback was successfully processed
+  string message = 2;         // Optional descriptive message
+  int64 group_id = 3;         // Actual group ID (if created)
+}

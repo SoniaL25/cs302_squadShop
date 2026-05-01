@@ -1,0 +1,30 @@
+volumes:
+  rabbitmq_data:
+
+services:
+  ####################################
+  # RabbitMQ: The messaging broker   
+  ####################################
+  rabbitmq:
+    image: rabbitmq:3-management
+    hostname: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes: 
+      - rabbitmq_data:/var/lib/rabbitmq
+
+  ##################################
+  # Pytest on Games Service
+  ##################################
+  notification-test:
+    build:
+      context: ../
+      dockerfile: ci/Dockerfile.test
+    restart: always
+    environment:
+      - DOCKER_ENV=true
+    depends_on:
+      - rabbitmq
+    volumes:
+      - ../coverage:/usr/src/app/coverage

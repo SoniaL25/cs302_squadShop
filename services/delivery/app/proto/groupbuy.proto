@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package groupbuy;
+
+// Delivery → GroupBuy  service
+service GroupBuyService {
+  rpc DeliveryStatusCallback (DeliveryStatusRequest) returns (DeliveryStatusResponse);
+}
+
+message DeliveryStatusRequest {
+  int64 groupbuy_id = 1;  // The finalized GroupBuy ID
+  bool refund = 2;        // true = refund all deposits, false = trigger full payment
+}
+
+message DeliveryStatusResponse {
+  bool success = 1;
+  string message = 2;
+}

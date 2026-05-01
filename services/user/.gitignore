@@ -1,0 +1,63 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment variables
+.env
+
+# Virtual environments
+.venv/
+env/
+venv/
+ENV/
+
+# VS Code settings
+.vscode/
+
+# macOS files
+.DS_Store
+
+# Test and coverage reports
+htmlcov/
+.coverage
+.tox/
+.nox/
+.pytest_cache/
+.cache
+
+# SQLite and other DB files
+*.db
+*.sqlite3
+
+# Migrations
+alembic/
+
+# Logs
+*.log
+
+# Python egg info
+*.egg-info/
+dist/
+build/
+
+# Docker
+*.pid
+*.pid.lock
+
+# FastAPI/Uvicorn
+*.reload
+
+# MyPy, coverage, and other reports
+.mypy_cache/
+coverage.xml
+*.cover
+*.py,cover
+*.mo
+*.pot
+
+# JetBrains (PyCharm etc)
+.idea/
+
+# Node stuff (if using frontend inside)
+node_modules/

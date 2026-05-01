@@ -1,0 +1,51 @@
+syntax = "proto3";
+
+option java_multiple_files = true;
+option java_package = "com.cs302.catalog.grpc";
+option java_outer_classname = "CatalogProto";
+
+package catalog;
+
+service CatalogService {
+  rpc GetProduct (ProductRequest) returns (ProductResponse);
+  rpc ListProducts (Empty) returns (ProductList);
+  rpc GetProductDetails (ProductRequest) returns (ProductResponse);
+  rpc CheckStock (StockRequest) returns (StockResponse);
+  rpc ReduceStock (ReduceStockRequest) returns (StockResponse);
+  rpc ReserveStock (StockRequest) returns (StockResponse);
+  rpc ReleaseStock (StockRequest) returns (StockResponse);
+}
+
+message ProductRequest {
+  string productId = 1;
+  string id = 2;
+}
+
+message ProductResponse {
+  string id = 1;
+  string name = 2;
+  string description = 3;
+  double price = 4;
+  int32 stock = 5;
+}
+
+message ProductList {
+  repeated ProductResponse products = 1;
+}
+
+message StockRequest {
+  string productId = 1;
+  int32 quantity = 2;
+}
+
+message ReduceStockRequest {
+  string productId = 1;
+  int32 quantity = 2;
+}
+
+message StockResponse {
+  bool available = 1;
+  int32 remainingStock = 2;
+}
+
+message Empty {}

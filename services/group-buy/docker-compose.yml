@@ -1,0 +1,63 @@
+version: "3.9"
+
+services:
+  ####################################
+  # GroupBuy Postgres DB
+  ####################################
+  groupbuy-postgres:
+    image: postgres:15
+    container_name: groupbuy-postgres
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: groupbuydb
+    ports:
+      - "35432:5432"   # host:container port mapping
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - pg_groupbuy_data:/var/lib/postgresql/data
+
+  ####################################
+  # GroupBuy Main Service
+  ####################################
+  groupbuy-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: groupbuy-service
+    restart: always
+    depends_on:
+      groupbuy-postgres:
+        condition: service_healthy
+    environment:
+      # For local dev: connects to containerized DB
+      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@groupbuy-postgres:5432/groupbuydb
+      
+      # For ECS (comment the above and use this instead)
+      # - DATABASE_URL=postgresql+asyncpg://postgres:Password123!asd@userdb.c1a4a6a02drr.ap-southeast-1.rds.amazonaws.com:5432/userdb
+    ports:
+      - "8000:8000"     # REST / FastAPI endpoint
+      - "50050:50050"   # gRPC endpointt
+
+  ###################################
+  # Pytest Container (Optional - for CI/local testing)
+  ####################################
+  test:
+    build: .
+    container_name: groupbuy-test
+    command: pytest -v
+    volumes:
+      - .:/app
+    environment:
+      - PYTHONPATH=/app
+      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@groupbuy-postgres:5432/groupbuydb
+    depends_on:
+      - groupbuy-postgres
+
+volumes:
+  pg_groupbuy_data:

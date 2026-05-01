@@ -1,0 +1,34 @@
+version: "3.9"
+
+services:
+
+  catalog-postgres:
+    image: postgres:15
+    container_name: catalog-postgres
+    restart: always
+    environment:
+      POSTGRES_USER: catalog_user
+      POSTGRES_PASSWORD: password123
+      POSTGRES_DB: catalogdb
+    ports:
+      - "25432:5432"
+    volumes:
+      - pg_catalog_data:/var/lib/postgresql/data
+
+  catalog-service:
+    build:
+      context: .
+    container_name: catalog-service
+    ports:
+      - "8081:8081"
+      - "9090:9090"
+    depends_on:
+      - catalog-postgres
+    environment:
+      - SPRING_APPLICATION_JSON={"grpc":{"server":{"port":9090}}}
+      - DB_URL=jdbc:postgresql://catalog-postgres:5432/catalogdb
+      - DB_USER=catalog_user
+      - DB_PASS=password123
+
+volumes:
+  pg_catalog_data:

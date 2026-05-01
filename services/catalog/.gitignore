@@ -1,0 +1,58 @@
+# ============================================
+# Maven & Java Build Artifacts
+# ============================================
+target/
+*.class
+*.jar
+*.war
+*.ear
+*.log
+
+
+# Maven wrapper files (optional if using them)
+.mvn/
+mvnw
+mvnw.cmd
+
+# ============================================
+# IDE / Editor Specific
+# ============================================
+# IntelliJ IDEA
+.idea/
+*.iml
+out/
+
+# VS Code
+.vscode/
+.settings/
+.project
+.classpath
+
+# Eclipse / STS
+.springBeans
+.metadata/
+bin/
+
+# ============================================
+# OS / Misc
+# ============================================
+# macOS
+.DS_Store
+
+# Windows
+Thumbs.db
+
+# ============================================
+# Other temporary or generated files
+# ============================================
+*.tmp
+*.swp
+*.bak
+*.orig
+*.rej
+
+# ============================================
+# Local environment configuration (do NOT commit)
+# ============================================
+.env.local
+.env

@@ -1,0 +1,57 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Local virtual environments
+.venv/
+.env
+venv/
+env/
+
+# VSCode settings
+.vscode/
+
+# macOS metadata
+.DS_Store
+
+# SQLite database
+*.db
+
+# gRPC auto-generated files
+app/**/catalog_pb2.py
+app/**/catalog_pb2_grpc.py
+app/**/catalog_pb2.pyi
+
+# Test output
+htmlcov/
+.coverage
+*.cover
+*.log
+.tox/
+.nox/
+.pytest_cache/
+.cache/
+coverage.xml
+*.mocha.json
+
+# Lint reports
+*.lint.txt
+*.pylint.*
+*.flake8.*
+
+# Docker
+*.tar
+*.img
+
+# Python dependency files
+pip-log.txt
+pip-delete-this-directory.txt
+
+# IDEs
+.idea/
+*.sublime-workspace
+*.sublime-project
+
+# GitLab CI runner logs (optional)
+*.gitlab-ci-local-debug.log

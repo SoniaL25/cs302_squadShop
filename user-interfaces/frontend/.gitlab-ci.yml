@@ -1,0 +1,84 @@
+stages:
+  - build
+  - deploy
+
+variables:
+  ECR_REPO: "377846699946.dkr.ecr.ap-southeast-1.amazonaws.com/graphql-server"
+  ECS_CLUSTER: "cs302-cluster"
+  ECS_SERVICE: "graphql-server"
+cache:
+  paths:
+    - node_modules/
+
+build:
+  stage: build
+  image: node:18
+  script:
+    - cd client
+    - npm ci
+    - CI=false npm run build
+  artifacts:
+    paths:
+      - client/build
+    expire_in: 1 hour
+
+# -----------------------------
+# GRAPHQL BACKEND BUILD (ECR)
+# -----------------------------
+build-graphql:
+  stage: build
+  image: docker:latest
+  services:
+    - name: docker:dind
+  script:
+    - echo "Building GraphQL Docker image..."
+    - docker build -t graphql-server ./server
+    - echo "Logging into AWS ECR..."
+    - apk add --no-cache aws-cli
+    - echo "Region is ${AWS_DEFAULT_REGION}"
+    - >
+      sh -c "aws ecr get-login-password --region ${AWS_DEFAULT_REGION} |
+      docker login --username AWS --password-stdin ${ECR_REPO}"
+    - docker tag graphql-server:latest ${ECR_REPO}:latest
+    - docker push ${ECR_REPO}:latest
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+
+# -----------------------------
+# DEPLOY FRONTEND TO S3
+# -----------------------------
+
+deploy:
+  stage: deploy
+  image: node:18
+  before_script:
+    - apt-get update && apt-get install -y curl unzip
+    - curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip"
+    - unzip awscliv2.zip
+    - ./aws/install
+    - export AWS_DEFAULT_REGION=ap-southeast-1   #  ensure it's set
+  script:
+    - aws --version
+    - aws s3 sync client/build s3://squadshop-frontend --delete --region ap-southeast-1
+    - aws s3 website s3://squadshop-frontend/ --index-document index.html --error-document index.html --region ap-southeast-1
+
+# -----------------------------
+# DEPLOY GRAPHQL TO ECS
+# -----------------------------
+deploy-graphql:
+  stage: deploy
+  image:
+    name: amazon/aws-cli:2.15.25
+    entrypoint: [""]   # override default ENTRYPOINT ["aws"]
+  variables:
+    AWS_DEFAULT_REGION: "ap-southeast-1"
+  script:
+    - echo "Deploying GraphQL server to ECS..."
+    - aws --version
+    - aws ecs update-service --cluster "$ECS_CLUSTER" --service "$ECS_SERVICE" --force-new-deployment --region "$AWS_DEFAULT_REGION"
+    - aws ecs wait services-stable --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE" --region "$AWS_DEFAULT_REGION"
+  only:
+    - main
+  dependencies:
+    - build-graphql

@@ -1,0 +1,93 @@
+stages:
+  - build
+  - test
+  - quality
+  - docker-build
+  - deploy
+
+variables:
+  MAVEN_CLI_OPTS: "-B -e -U"
+  MAVEN_OPTS: "-Dmaven.repo.local=.m2/repository"
+  AWS_ECR_REGISTRY: "377846699946.dkr.ecr.ap-southeast-1.amazonaws.com"
+  IMAGE_TAG: "latest"
+
+# ===========================================
+# Build Java Project with Maven
+# ===========================================
+build:
+  stage: build
+  image: maven:3.9.8-eclipse-temurin-21
+  script:
+    - echo "🏗️ Building catalog-service JAR..."
+    - mvn $MAVEN_CLI_OPTS clean package -DskipTests
+  artifacts:
+    paths:
+      - target/*.jar
+    expire_in: 1 week
+
+quality:
+  stage: quality
+  image: maven:3.9.8-eclipse-temurin-21
+  script:
+    - echo "🔍 Running Checkstyle analysis..."
+    - mvn checkstyle:check
+  allow_failure: true
+
+# ===========================================
+# Run Unit Tests
+# ===========================================
+test:
+  stage: test
+  image: maven:3.9.8-eclipse-temurin-21
+  script:
+    - echo "🧪 Running unit tests..."
+    - mvn $MAVEN_CLI_OPTS test
+  artifacts:
+    when: always
+    reports:
+      junit: target/surefire-reports/TEST-*.xml
+
+# ===========================================
+# Build & Push Docker Image → AWS ECR
+# ===========================================
+docker-build:
+  stage: docker-build
+  image: docker:27.1
+  services:
+    - docker:dind
+  variables:
+    DOCKER_DRIVER: overlay2
+  script:
+    - echo "🔐 Installing aws-cli in runner..."
+    - apk add --no-cache aws-cli
+    - echo "🔐 Logging in to AWS ECR..."
+    - aws ecr get-login-password --region "$AWS_DEFAULT_REGION" | docker login --username AWS --password-stdin "$AWS_ECR_REGISTRY"
+    - echo "🐳 Building Docker image for catalog-service..."
+    - docker build -t "$ECR_REPO:$IMAGE_TAG" .
+    - echo " Pushing image to AWS ECR..."
+    - docker push "$ECR_REPO:$IMAGE_TAG"
+  only:
+    - main
+  artifacts:
+    expire_in: 1 week
+
+# ===========================================
+# Deploy to ECS (Trigger New Task)
+# ===========================================
+deploy_to_ecs:
+  stage: deploy
+  image:
+    name: amazon/aws-cli:2.15.25
+    entrypoint: [""]
+  script:
+    - echo "Deploying catalog-service to ECS..."
+    - aws --version
+    - echo "ECS_CLUSTER=$ECS_CLUSTER"
+    - echo "ECS_SERVICE=$ECS_SERVICE"
+    - echo "AWS_DEFAULT_REGION=$AWS_DEFAULT_REGION"
+    - echo "Forcing new ECS deployment..."
+    - aws ecs update-service --cluster "$ECS_CLUSTER" --service "$ECS_SERVICE" --force-new-deployment --region "$AWS_DEFAULT_REGION"
+  only:
+    - main
+  dependencies:
+    - docker-build

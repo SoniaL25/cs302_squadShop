@@ -1,0 +1,65 @@
+# Python bytecode / cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# VSCode & IDE settings
+.vscode/
+.idea/
+*.sublime-workspace
+*.sublime-project
+
+# macOS metadata
+.DS_Store
+
+# Environment files (NEVER commit secrets)
+.env
+*.env.local
+
+# SQLite / local databases
+*.db
+
+# gRPC auto-generated files (if using gRPC stubs)
+app/**/catalog_pb2.py
+app/**/catalog_pb2_grpc.py
+app/**/catalog_pb2.pyi
+
+# Test outputs / coverage
+htmlcov/
+.coverage
+*.cover
+*.log
+.tox/
+.nox/
+.pytest_cache/
+.cache/
+coverage.xml
+*.mocha.json
+
+# Linting reports
+*.lint.txt
+*.pylint.*
+*.flake8.*
+
+# Docker artifacts
+*.tar
+*.img
+
+# Python dependency files
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Build / distribution
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# GitLab CI runner logs (optional)
+*.gitlab-ci-local-debug.log

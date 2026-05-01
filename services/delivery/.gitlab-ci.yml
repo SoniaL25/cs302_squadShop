@@ -1,0 +1,72 @@
+stages:
+  - lint
+  - test
+  - docker-build
+  - deploy
+
+variables:
+  AWS_ECR_REGISTRY: "377846699946.dkr.ecr.ap-southeast-1.amazonaws.com"
+  ECR_REPO: "$AWS_ECR_REGISTRY/delivery-service"
+  IMAGE_TAG: "latest"
+
+lint:
+  stage: lint
+  image: python:3.12
+  script:
+    - pip install --upgrade pip
+    - pip install -r requirements.txt
+    - pip install flake8 black
+    - flake8 app --count --select=E9,F63,F7,F82 --show-source --statistics
+    - flake8 app --count --exit-zero --max-complexity=10 --max-line-length=100 --statistics
+    - black --check app
+  only:
+    - main
+    - merge_requests
+
+test:
+  stage: test
+  image: python:3.12
+  script:
+    - pip install --upgrade pip
+    - pip install -r requirements.txt
+    - pip install pytest pytest-asyncio httpx
+    - pytest -q
+  only:
+    - main
+    - merge_requests
+
+docker-build:
+  stage: docker-build
+  image: docker:27.1
+  services:
+    - docker:dind
+  variables:
+    DOCKER_DRIVER: overlay2
+  script:
+    - echo "Installing aws-cli..."
+    - apk add --no-cache aws-cli
+    - echo " Logging in to AWS ECR..."
+    - aws ecr get-login-password --region "$AWS_DEFAULT_REGION" | docker login --username AWS --password-stdin "$AWS_ECR_REGISTRY"
+    - echo "Building Docker image for delivery-service..."
+    - docker build -t "$ECR_REPO:$IMAGE_TAG" .
+    - echo "Pushing image to AWS ECR..."
+    - docker push "$ECR_REPO:$IMAGE_TAG"
+  only:
+    - main
+
+deploy_to_ecs:
+  stage: deploy
+  image:
+    name: amazon/aws-cli:2.15.25
+    entrypoint: [""]
+  script:
+    - echo "ECS_CLUSTER=$ECS_CLUSTER"
+    - echo "ECS_SERVICE=$ECS_SERVICE"
+    - echo "AWS_DEFAULT_REGION=$AWS_DEFAULT_REGION"
+    - aws ecs list-clusters --region "$AWS_DEFAULT_REGION"
+    - aws ecs describe-clusters --cluster "$ECS_CLUSTER" --region "$AWS_DEFAULT_REGION"
+    - aws ecs update-service --cluster "$ECS_CLUSTER" --service "$ECS_SERVICE" --force-new-deployment --region "$AWS_DEFAULT_REGION"
+  only:
+    - main
+  dependencies:
+    - docker-build

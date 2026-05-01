@@ -1,0 +1,171 @@
+# stages:
+#   - Static Analysis
+#   - Unit Tests
+#   - Build
+
+# variables:
+#   MAVEN_CLI_OPTS: "-B -q"
+#   MAVEN_OPTS: "-Dmaven.repo.local=.m2/repository"
+#   DOCKER_IMAGE: "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"
+
+# cache:
+#   paths:
+#     - .m2/repository
+#     - target
+
+# # ===========================================
+# # 1 Static Analysis (Checkstyle)
+# # ===========================================
+# static-analysis:
+#   stage: Static Analysis
+#   image: maven:3.9.8-eclipse-temurin-21
+#   script:
+#     - echo "🔍 Running Checkstyle static analysis..."
+#     - mvn checkstyle:check || echo "⚠️ Checkstyle violations found - check logs above"
+#   allow_failure: true
+#   artifacts:
+#     when: on_failure
+#     paths:
+#       - target/checkstyle-result.xml
+#     expire_in: 1 week
+
+# # ===========================================
+# # 2️ Unit Tests
+# # ===========================================
+# unit-tests:
+#   stage: Unit Tests
+#   image: maven:3.9.6-eclipse-temurin-17
+#   script:
+#     - echo "🧪 Running Unit Tests..."
+#     - mvn $MAVEN_CLI_OPTS clean compile test-compile
+#     - mvn $MAVEN_CLI_OPTS test -Dgroups=unit -Dspring.profiles.active=test
+#     - echo "📊 Unit tests completed."
+#   artifacts:
+#     when: always
+#     reports:
+#       junit: target/surefire-reports/TEST-*.xml
+#     paths:
+#       - target/surefire-reports/
+#     expire_in: 1 week
+
+# ===========================================
+# 3️ Build
+# ===========================================
+# docker-build:
+#   stage: Build
+#   image: docker:27.1
+#   services:
+#     - docker:dind
+#   variables:
+#     DOCKER_DRIVER: overlay2
+#   script:
+#     - echo "Logging in to GitLab Container Registry..."
+#     - echo "$REGISTRY_PASSWORD" | docker login -u "$REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+#     - echo "Building catalog-service Docker image..."
+#     - docker build -t "$DOCKER_IMAGE" .
+#     - echo " Pushing image to GitLab Container Registry..."
+#     - docker push "$DOCKER_IMAGE"
+#   only:
+
+stages:
+  - build
+  - test
+  - quality
+  - docker-build
+  - deploy
+
+variables:
+  MAVEN_CLI_OPTS: "-B -e -U"
+  MAVEN_OPTS: "-Dmaven.repo.local=.m2/repository"
+  AWS_ECR_REGISTRY: "377846699946.dkr.ecr.ap-southeast-1.amazonaws.com"
+  ECR_REPO: "$AWS_ECR_REGISTRY/payment-service"
+  IMAGE_TAG: "latest"
+
+# ===========================================
+# 1️⃣ Build JAR
+# ===========================================
+build:
+  stage: build
+  image: maven:3.9.8-eclipse-temurin-21
+  script:
+    - echo "🏗️ Building payment-service JAR..."
+    - mvn $MAVEN_CLI_OPTS clean package -DskipTests
+  artifacts:
+    paths:
+      - target/*.jar
+    expire_in: 1 week
+
+# ===========================================
+# 2️⃣ Run Static Analysis (Checkstyle)
+# ===========================================
+quality:
+  stage: quality
+  image: maven:3.9.8-eclipse-temurin-21
+  script:
+    - echo "🔍 Running Checkstyle analysis..."
+    - mvn checkstyle:check || echo "⚠️ Checkstyle violations found - check logs above"
+  allow_failure: true
+  artifacts:
+    when: on_failure
+    paths:
+      - target/checkstyle-result.xml
+    expire_in: 1 week
+
+# ===========================================
+# 3️⃣ Unit Tests
+# ===========================================
+test:
+  stage: test
+  image: maven:3.9.8-eclipse-temurin-21
+  script:
+    - echo "🧪 Running unit tests..."
+    - mvn $MAVEN_CLI_OPTS test
+  artifacts:
+    when: always
+    reports:
+      junit: target/surefire-reports/TEST-*.xml
+
+# ===========================================
+# 4️⃣ Build & Push Docker Image to AWS ECR
+# ===========================================
+docker-build:
+  stage: docker-build
+  image: docker:27.1
+  services:
+    - docker:dind
+  variables:
+    DOCKER_DRIVER: overlay2
+  script:
+    - echo "🔐 Installing AWS CLI..."
+    - apk add --no-cache aws-cli
+    - echo "🔐 Logging into AWS ECR..."
+    - aws ecr get-login-password --region "$AWS_DEFAULT_REGION" | docker login --username AWS --password-stdin "$AWS_ECR_REGISTRY"
+    - echo "🐳 Building Docker image for payment-service..."
+    - docker build -t "$ECR_REPO:$IMAGE_TAG" .
+    - echo "📦 Pushing image to AWS ECR..."
+    - docker push "$ECR_REPO:$IMAGE_TAG"
+  only:
+    - main
+  artifacts:
+    expire_in: 1 week
+
+# ===========================================
+# 5️⃣ Deploy to ECS
+# ===========================================
+deploy_to_ecs:
+  stage: deploy
+  image:
+    name: amazon/aws-cli:2.15.25
+    entrypoint: [""]
+  script:
+    - echo "🚀 Deploying payment-service to ECS..."
+    - aws --version
+    - echo "ECS_CLUSTER=$ECS_CLUSTER"
+    - echo "ECS_SERVICE=$ECS_SERVICE"
+    - echo "AWS_DEFAULT_REGION=$AWS_DEFAULT_REGION"
+    - echo "Triggering ECS rolling update..."
+    - aws ecs update-service --cluster "$ECS_CLUSTER" --service "$ECS_SERVICE" --force-new-deployment --region "$AWS_DEFAULT_REGION"
+  only:
+    - main
+  dependencies:
+    - docker-build

@@ -1,0 +1,9 @@
+FROM golang:1.21
+WORKDIR /usr/src/app
+COPY ci/wait-for-it.sh ./
+COPY go.* ./
+RUN chmod +x ./wait-for-it.sh
+RUN go mod download
+COPY ./src ./src
+CMD ./wait-for-it.sh rabbitmq:5672 -t 20 -- \
+    go test ./src/internal/integration/... -v -coverprofile=coverage/coverage.out -covermode=atomic

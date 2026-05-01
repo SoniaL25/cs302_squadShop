@@ -1,0 +1,35 @@
+syntax = "proto3";
+
+package groupbuy;
+
+service GroupBuyService {
+    // Called when Delivery sends Groupbuy if refund or full payment
+  rpc DeliveryStatusCallback (DeliveryStatusRequest) returns (DeliveryStatusResponse);
+    // Called when PaymentService completes a transaction
+  rpc PaymentCallback (PaymentCallbackRequest) returns (PaymentCallbackResponse);
+}
+
+message DeliveryStatusRequest {
+  int64 groupbuy_id = 1;  // The finalized GroupBuy ID
+  bool refund = 2;        // true = refund all deposits, false = trigger full payment
+}
+
+message DeliveryStatusResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+
+/* -------------------- REQUEST -------------------- */
+message PaymentCallbackRequest {
+  string buyer_email = 1;     // Email of the user who made payment
+  int64 group_buy_id = 2;     // Could be temp_id (pending) or real group_id
+  string payment_status = 3;  // e.g. "SUCCESS", "FAILED", "CANCELLED"
+}
+
+/* -------------------- RESPONSE -------------------- */
+message PaymentCallbackResponse {
+  bool success = 1;           // Whether callback was successfully processed
+  string message = 2;         // Optional descriptive message
+  int64 group_id = 3;         // Actual group ID (if created)
+}

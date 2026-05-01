@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8">
+    <title>[Group Buy] Delivery Failed</title>
+  </head>
+  <body style="margin:0; padding:0; font-family: Arial, sans-serif; background-color:#f4f4f4; color:#333;">
+    <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f4f4; padding:30px 0;">
+      <tr>
+        <td align="center">
+          <table width="600" cellpadding="0" cellspacing="0" style="background-color:#ffffff; border-radius:8px; box-shadow:0 2px 6px rgba(0,0,0,0.1); overflow:hidden;">
+            
+            <!-- Header -->
+            <tr>
+              <td style="background-color:#F57C00; padding:20px; text-align:center; color:#ffffff;">
+                <h1 style="margin:0; font-size:22px;">Delivery Failed</h1>
+              </td>
+            </tr>
+
+            <!-- Body -->
+            <tr>
+              <td style="padding:30px;">
+                <h2 style="color:#F57C00; margin-top:0;">Hi {{.ReceiverName}},</h2>
+                <p style="font-size:16px; line-height:1.6;">
+                  Unfortunately, your order for <strong style="color:#000;">{{.ProductName}}</strong> could not be delivered.
+                </p>
+                <p style="font-size:16px; line-height:1.6;">
+                  A full refund of <strong style="color:#000;">${{.RefundAmount}}</strong> has been processed back to your account.  
+                  We’re sorry for the inconvenience caused.
+                </p>
+              </td>
+            </tr>
+
+            <!-- Footer -->
+            <tr>
+              <td style="background-color:#f9f9f9; padding:20px; text-align:center;">
+                <p style="font-size:12px; color:#777; margin:0;">
+                  This email was auto-generated. Please do not reply directly.
+                </p>
+              </td>
+            </tr>
+
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

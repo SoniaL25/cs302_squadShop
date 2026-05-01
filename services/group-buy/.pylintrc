@@ -1,0 +1,15 @@
+[MASTER]
+ignore=__pycache__,proto
+extension-pkg-whitelist=
+persistent=yes
+jobs=1
+unsafe-load-any-extension=no
+
+[MESSAGES CONTROL]
+disable=C0114, C0115, C0116, R0903, R0201, C0103
+
+[FORMAT]
+max-line-length=100
+
+[TYPECHECK]
+ignored-modules=grpc,grpc_tools

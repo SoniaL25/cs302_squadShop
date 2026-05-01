@@ -1,0 +1,110 @@
+# Define stages
+stages:
+  - Static Analysis
+  - Unit Tests
+  - Integration Tests
+  - Release
+  - Deploy
+
+golangci-lint:
+  stage: Static Analysis
+  image: golangci/golangci-lint:v1.61.0-alpine
+  script:
+    - go mod tidy
+    - golangci-lint run --out-format=json > gl-code-quality-report.json
+  artifacts:
+    reports:
+      codequality: gl-code-quality-report.json
+    paths:
+      - gl-code-quality-report.json
+
+unit-tests:
+  stage: Unit Tests
+  image: golang:1.22
+  before_script:
+    - go mod tidy
+  script:
+    # Run tests with coverage
+    - go test ./src/internal/service/... -v -coverprofile=coverage.out
+    # Show detailed coverage report
+    - go tool cover -func=coverage.out
+    # Fail if coverage < 80%
+    - |
+      total=$(go tool cover -func=coverage.out | grep total: | awk '{print substr($3, 1, length($3)-1)}')
+      threshold=80.0
+      echo "Total coverage: $total%, Threshold: $threshold%"
+      awk -v t=$threshold -v c=$total 'BEGIN { if (c+0 < t+0) exit 1 }'
+  artifacts:
+    paths:
+      - coverage.out
+    reports:
+      junit: junit-report.xml
+
+integration-tests:
+  stage: Integration Tests
+  image: docker:27.1.1
+  services:
+    - docker:27.1.1-dind
+  before_script:
+    - docker info
+  script:
+    - mkdir -p coverage
+    - docker compose -f ci/compose.test.yaml up --exit-code-from notification-test --abort-on-container-exit
+    - docker compose -f ci/compose.test.yaml down -v
+  artifacts:
+    paths:
+      - coverage/
+
+# release image to registry
+# release-image:
+#   stage: Release
+#   image: docker:27.1.1
+#   services:
+#     - docker:27.1.1-dind
+#   before_script:
+#     - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" $CI_REGISTRY
+#   script:
+#     - docker build --pull -f Dockerfile -t "$CI_REGISTRY_IMAGE/$CI_COMMIT_BRANCH:latest" -t "$CI_REGISTRY_IMAGE/$CI_COMMIT_BRANCH:$CI_COMMIT_SHA" .
+#     - docker push "$CI_REGISTRY_IMAGE/$CI_COMMIT_BRANCH" --all-tags
+#   only:
+#     - main
+
+release-image:
+  stage: Release
+  image: docker:27.1.1
+  services:
+    - docker:27.1.1-dind
+  variables:
+    DOCKER_DRIVER: overlay2
+  before_script:
+    - apk add --no-cache aws-cli
+    - echo "Logging in to AWS ECR..."
+    - aws ecr get-login-password --region "$AWS_DEFAULT_REGION" | docker login --username AWS --password-stdin 377846699946.dkr.ecr.ap-southeast-1.amazonaws.com
+  script:
+    - echo "Building notification-service Docker image..."
+    - docker build -t 377846699946.dkr.ecr.ap-southeast-1.amazonaws.com/notification-service:latest .
+    - echo "Pushing Docker image to AWS ECR..."
+    - docker push 377846699946.dkr.ecr.ap-southeast-1.amazonaws.com/notification-service:latest
+  only:
+    - main
+
+
+# ===========================================
+# Deploy to ECS (Trigger New Task)
+# ===========================================
+deploy_to_ecs:
+  stage: Deploy
+  image:
+    name: amazon/aws-cli:2.15.25
+    entrypoint: [""]
+  script:
+    - echo "🚀 Deploying notification-service to ECS..."
+    - aws --version
+    - echo "ECS_CLUSTER=$ECS_CLUSTER"
+    - echo "ECS_SERVICE=$ECS_SERVICE"
+    - echo "AWS_DEFAULT_REGION=$AWS_DEFAULT_REGION"
+    - aws ecs update-service --cluster "$ECS_CLUSTER" --service "$ECS_SERVICE" --force-new-deployment --region "$AWS_DEFAULT_REGION"
+  only:
+    - main
+  dependencies:
+    - release-image

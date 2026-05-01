@@ -1,0 +1,94 @@
+syntax = "proto3";
+
+package groupbuy;
+
+service GroupBuyService {
+  rpc CreateGroupBuy (CreateGroupBuyRequest) returns (PaymentSessionResponse);
+  rpc JoinGroupBuy (JoinGroupBuyRequest) returns (JoinGroupPaymentResponse);
+  rpc LeaveGroupBuy (LeaveGroupBuyRequest) returns (LeaveGroupResponse);
+  rpc GetGroupBuy (GetGroupBuyRequest) returns (GroupBuyResponse);
+  rpc GetAllGroupBuys (EmptyRequest) returns (GroupBuyListResponse);
+  rpc GetUserGroupBuys (GetUserGroupBuysRequest) returns (GroupBuyListResponse);
+  rpc SearchGroupBuys (SearchGroupBuysRequest) returns (GroupBuyListResponse);
+}
+
+// ==================== REQUEST MESSAGES ====================
+
+message CreateGroupBuyRequest {
+  int32 user_id = 1;
+  string product_id = 2;
+  int32 product_quantity = 3;
+  int32 max_participants = 4;
+}
+
+message JoinGroupBuyRequest {
+  int32 user_id = 1;
+  int32 group_id = 2;
+  string product_id = 3;
+  int32 product_quantity = 4;
+}
+
+message LeaveGroupBuyRequest {
+  int32 user_id = 1;
+  int32 group_id = 2;
+}
+
+message GetGroupBuyRequest {
+  int32 group_id = 1;
+}
+
+message GetUserGroupBuysRequest {
+  int32 user_id = 1;
+}
+
+message SearchGroupBuysRequest {
+  string product_name = 1;
+  string status = 2;
+  string seller_email = 3;
+}
+
+message EmptyRequest {}
+
+// ==================== RESPONSE MESSAGES ====================
+
+message PaymentSessionResponse {
+  string payment_link = 1;
+  double deposit_amount = 2;
+  string message = 3;
+}
+
+message JoinGroupPaymentResponse {
+  string payment_link = 1;
+  double deposit_amount = 2;
+  string message = 3;
+}
+
+message LeaveGroupResponse {
+  string status = 1;
+  string message = 2;
+  int32 group_id = 3;
+}
+
+message ParticipantInfo {
+  int32 id = 1;
+  int32 user_id = 2;
+  bool deposit_paid = 3;
+  bool balance_paid = 4;
+}
+
+message GroupBuyResponse {
+  int32 id = 1;
+  string product_id = 2;
+  string start_time = 3;
+  string expiry_time = 4;
+  string status = 5;
+  int32 max_participants = 6;
+  int32 current_participants = 7;
+  repeated ParticipantInfo participants = 8;
+  double shipping_fee = 9;
+  string seller_email = 10;
+}
+
+message GroupBuyListResponse {
+  repeated GroupBuyResponse group_buys = 1;
+}
